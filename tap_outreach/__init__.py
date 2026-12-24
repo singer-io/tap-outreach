@@ -23,22 +23,11 @@ REQUIRED_CONFIG_KEYS = [
 ]
 
 
-def check_auth(client):
-    LOGGER.info('Testing authentication')
-    try:
-        client.get(
-            path='stages',
-            endpoint='stages')
-    except Exception as ex:
-        raise Exception('Error testing Outreach authentication') from ex
-
-
 @singer.utils.handle_top_exception(LOGGER)
 def main():
     parsed_args = singer.utils.parse_args(REQUIRED_CONFIG_KEYS)
 
     with OutreachClient(parsed_args.config) as client:
-        check_auth(client)
         if parsed_args.discover:
             catalog = discover(client)
             write_catalog(catalog)

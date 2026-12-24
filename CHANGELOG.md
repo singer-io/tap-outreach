@@ -1,5 +1,8 @@
 # Changelog
 
+# 1.3.1
+  * Replace the `stages` login check with token-refresh validation so a 403 on `stages` no longer fails discovery. [#47](https://github.com/singer-io/tap-outreach/pull/47)
+
 # 1.3.0
   * Exclude 403-inaccessible streams from catalog during discovery [#45](https://github.com/singer-io/tap-outreach/pull/45)
   * Added `OutreachForbiddenError` exception class raised on HTTP 403 responses
