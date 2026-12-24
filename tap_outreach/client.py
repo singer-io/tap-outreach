@@ -76,9 +76,12 @@ class OutreachClient():
 
         if (resp.status_code >= 400 or not isinstance(data, dict)
                 or 'access_token' not in data or 'expires_in' not in data):
+            # Report only allowlisted OAuth error fields; the body may contain tokens
+            details = {key: data[key] for key in ('error', 'error_description', 'errors')
+                       if isinstance(data, dict) and key in data}
             raise OutreachAuthError(
                 'Unable to refresh access token. HTTP-error-code: {}, Error: {}'.format(
-                    resp.status_code, resp.text))
+                    resp.status_code, details or 'invalid token response'))
 
         self.__access_token = data['access_token']
 

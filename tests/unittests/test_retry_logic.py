@@ -199,6 +199,29 @@ class TestTokenRefresh(unittest.TestCase):
                 outreach_object.refresh()
 
     @patch("tap_outreach.client.requests.Session.request")
+    def test_refresh_error_does_not_leak_tokens(self, mock_session_request):
+        outreach_object = client.OutreachClient(self.CONFIG)
+        mock_session_request.return_value = self._token_response(
+            200, {"access_token": "SECRET_ACCESS", "refresh_token": "SECRET_REFRESH"})
+        with self.assertRaises(client.OutreachAuthError) as ctx:
+            outreach_object.refresh()
+        self.assertNotIn("SECRET", str(ctx.exception))
+
+        mock_session_request.return_value = self._token_response(
+            400, {"error": "invalid_grant", "error_description": "expired", "refresh_token": "SECRET_REFRESH"})
+        with self.assertRaises(client.OutreachAuthError) as ctx:
+            outreach_object.refresh()
+        self.assertIn("invalid_grant", str(ctx.exception))
+        self.assertNotIn("SECRET", str(ctx.exception))
+
+        mock_session_request.return_value = self._token_response(
+            401, {"errors": [{"title": "Unauthorized"}], "refresh_token": "SECRET_REFRESH"})
+        with self.assertRaises(client.OutreachAuthError) as ctx:
+            outreach_object.refresh()
+        self.assertIn("Unauthorized", str(ctx.exception))
+        self.assertNotIn("SECRET", str(ctx.exception))
+
+    @patch("tap_outreach.client.requests.Session.request")
     def test_refresh_5xx_raises_server_error(self, mock_session_request):
         mock_session_request.return_value = self._token_response(503, {})
         outreach_object = client.OutreachClient(self.CONFIG)
