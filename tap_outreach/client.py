@@ -17,6 +17,10 @@ class OutreachForbiddenError(Exception):
     pass
 
 
+class OutreachAuthError(Exception):
+    pass
+
+
 class RateLimitError(Exception):
     pass
 
@@ -61,7 +65,20 @@ class OutreachClient():
                 'refresh_token': self.__refresh_token,
                 'grant_type': 'refresh_token'
             })
-        data = resp.json()
+
+        if resp.status_code >= 500:
+            raise Server5xxError(resp.text)
+
+        try:
+            data = resp.json()
+        except ValueError:
+            data = {}
+
+        if (resp.status_code >= 400 or not isinstance(data, dict)
+                or 'access_token' not in data or 'expires_in' not in data):
+            raise OutreachAuthError(
+                'Unable to refresh access token. HTTP-error-code: {}, Error: {}'.format(
+                    resp.status_code, resp.text))
 
         self.__access_token = data['access_token']
 
